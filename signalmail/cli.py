@@ -6,7 +6,6 @@ import sys
 from . import __version__
 from .config import (
     DEFAULT_CONFIG_FILE,
-    DEFAULT_DATA_DIR,
     ConfigurationError,
     apply_overrides,
     load_settings,
@@ -34,14 +33,9 @@ def create_parser():
         help="override config and keep attachments",
     )
     parser.add_argument(
-        "--data-dir",
-        default=DEFAULT_DATA_DIR,
-        help="set data directory (default: {})".format(DEFAULT_DATA_DIR),
-    )
-    parser.add_argument(
         "--config-file",
         help=(
-            "set config file (absolute or relative to --data-dir; "
+            "set config file (absolute or relative to the working directory; "
             "default: {})".format(DEFAULT_CONFIG_FILE)
         ),
     )
@@ -80,7 +74,6 @@ def main(argv=None):
     try:
         settings = apply_overrides(
             load_settings(
-                args.data_dir,
                 config_file=args.config_file,
                 signal_account=args.signal_account,
             ),

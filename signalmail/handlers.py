@@ -56,7 +56,6 @@ class SignalMessageHandler:
                 print("autoreply=" + settings.autoreply)
             if settings.autoattach:
                 print("autoattach = " + settings.autoattach)
-            print("data_dir=", settings.data_dir)
 
         loop = self.loop_factory()
         signal_client = self.dbus_connector(settings)

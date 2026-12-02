@@ -26,33 +26,28 @@ class LoadSettingsTests(unittest.TestCase):
             )
             with patch.dict(os.environ, {"HOME": str(home)}):
                 args = create_parser().parse_args([])
-                settings = load_settings(args.data_dir)
+                settings = load_settings(args.config_file)
 
-            self.assertEqual(settings.data_dir, home / ".local" / "share" / "signalmail")
             self.assertEqual(settings.signal_number, "+123")
             self.assertFalse((home / ".local" / "share" / "signalmail").exists())
 
-    def test_explicit_data_dir_does_not_change_default_config_location(self):
+    def test_relative_config_file_is_resolved_from_working_directory(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
-            home = Path(temporary_directory)
-            config_dir = home / ".config" / "signalmail"
-            config_dir.mkdir(parents=True)
+            config_dir = Path(temporary_directory)
             (config_dir / "config.ini").write_text(
                 "[SIGNAL]\nsignalnumber = +123\n"
                 "[MAIL]\nmailfrom = a\nmailsubject = b\naddr_list = c\n"
                 "smtpserver = d\nsmtpuser = e\nsmtppassword = f\n"
             )
-            data_dir = home / "custom-data"
-            with patch.dict(os.environ, {"HOME": str(home)}):
-                args = create_parser().parse_args(["--data-dir", str(data_dir)])
-                settings = load_settings(args.data_dir, args.config_file)
-            self.assertEqual(settings.data_dir, data_dir)
+            relative_path = os.path.relpath(config_dir / "config.ini")
+            args = create_parser().parse_args(["--config-file", relative_path])
+            settings = load_settings(args.config_file)
             self.assertEqual(settings.signal_number, "+123")
 
     def test_loads_required_and_optional_settings(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
-            data_dir = Path(temporary_directory)
-            (data_dir / "config.ini").write_text(
+            config_dir = Path(temporary_directory)
+            (config_dir / "config.ini").write_text(
                 "[SIGNAL]\n"
                 "signalnumber = +123\n"
                 "signalsettingspath = /tmp/signal\n"
@@ -72,7 +67,7 @@ class LoadSettingsTests(unittest.TestCase):
                 "+123 = Known sender\n"
             )
 
-            settings = load_settings(data_dir, config_file="config.ini")
+            settings = load_settings(config_file=config_dir / "config.ini")
 
         self.assertEqual(settings.signal_number, "+123")
         self.assertEqual(settings.smtp_port, 2525)
@@ -99,7 +94,7 @@ class LoadSettingsTests(unittest.TestCase):
             home = Path(temporary_directory)
             with patch.dict(os.environ, {"HOME": str(home)}):
                 with self.assertRaisesRegex(ConfigurationError, "incomplete"):
-                    load_settings(home, config_file="missing.ini")
+                    load_settings(config_file=home / "missing.ini")
             self.assertFalse((home / "missing.ini").exists())
             self.assertFalse((home / ".config" / "signalmail" / "config.ini").exists())
 
@@ -108,12 +103,12 @@ class LoadSettingsTests(unittest.TestCase):
             (Path(temporary_directory) / "config.ini").write_text("[SIGNAL]\n")
 
             with self.assertRaisesRegex(ConfigurationError, "incomplete"):
-                load_settings(temporary_directory, config_file="config.ini")
+                load_settings(config_file=Path(temporary_directory) / "config.ini")
 
     def test_reads_production_templates_and_exclusions(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
-            data_dir = Path(temporary_directory)
-            (data_dir / "custom.ini").write_text(
+            config_dir = Path(temporary_directory)
+            (config_dir / "custom.ini").write_text(
                 "[SIGNAL]\nsignalnumber = +123\nsignalconfigpath = /var/lib/signal\n"
                 "[MAIL]\nmailfrom = {senderName} <sender@example.com>\n"
                 "mailsubject = {groupName}\naddr_list = receiver@example.com\n"
@@ -127,7 +122,7 @@ class LoadSettingsTests(unittest.TestCase):
                 "[EXCLUDE]\n+456 = ignored\n"
             )
 
-            settings = load_settings(data_dir, config_file="custom.ini")
+            settings = load_settings(config_file=config_dir / "custom.ini")
 
         self.assertEqual(settings.signal_settings_path, "/var/lib/signal")
         self.assertEqual(settings.body_heading, "{senderId} at {timestamp}")
@@ -138,7 +133,6 @@ class LoadSettingsTests(unittest.TestCase):
     def test_default_template_loads_including_bare_exclusion(self):
         repository_root = Path(__file__).parent.parent
         settings = load_settings(
-            repository_root,
             config_file=repository_root / "config_default.ini",
         )
 
@@ -155,7 +149,6 @@ class LoadSettingsTests(unittest.TestCase):
             )
 
             settings = load_settings(
-                temporary_directory,
                 config_file=config_path,
                 signal_account="+789",
             )
@@ -164,13 +157,13 @@ class LoadSettingsTests(unittest.TestCase):
 
     def test_command_line_overrides_do_not_mutate_settings(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
-            data_dir = Path(temporary_directory)
-            (data_dir / "config.ini").write_text(
+            config_dir = Path(temporary_directory)
+            (config_dir / "config.ini").write_text(
                 "[SIGNAL]\nsignalnumber = +123\n"
                 "[MAIL]\nmailfrom = a\nmailsubject = b\naddr_list = c\n"
                 "smtpserver = d\nsmtpuser = e\nsmtppassword = f\n"
             )
-            settings = load_settings(data_dir, config_file="config.ini")
+            settings = load_settings(config_file=config_dir / "config.ini")
 
         updated = apply_overrides(
             settings,

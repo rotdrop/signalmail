@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Tuple
 
 
-DEFAULT_DATA_DIR = "$HOME/.local/share/signalmail"
 DEFAULT_CONFIG_FILE = "$HOME/.config/signalmail/config.ini"
 
 
@@ -17,7 +16,6 @@ class ConfigurationError(Exception):
 
 @dataclass(frozen=True)
 class Settings:
-    data_dir: Path
     signal_number: str
     mail_from: str
     mail_subject: str
@@ -55,15 +53,12 @@ class Settings:
         )
 
 
-def load_settings(data_dir=DEFAULT_DATA_DIR, config_file=None, signal_account=None):
-    """Load configuration separately from the data directory."""
-    data_dir = Path(os.path.expandvars(str(data_dir))).expanduser()
+def load_settings(config_file=None, signal_account=None):
+    """Load configuration from the selected file."""
     if config_file is None:
         config_path = Path(os.path.expandvars(DEFAULT_CONFIG_FILE)).expanduser()
     else:
         config_path = Path(os.path.expandvars(str(config_file))).expanduser()
-        if not config_path.is_absolute():
-            config_path = data_dir / config_path
 
     if not config_path.exists() and config_file is None:
         try:
@@ -123,7 +118,6 @@ def load_settings(data_dir=DEFAULT_DATA_DIR, config_file=None, signal_account=No
     )
 
     return Settings(
-        data_dir=data_dir,
         signal_number=signal_number,
         mail_from=mail_from,
         mail_subject=mail_subject,
