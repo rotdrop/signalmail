@@ -33,21 +33,23 @@ Copy `config_default.ini` to
 server, credentials, and recipient settings. The template is included at
 `share/signalmail/config_default.ini` under the Python installation prefix.
 The configured `signalconfigpath` (also accepted as `signalsettingspath`) must
-point to the signal-cli data directory. `--config-file` selects an alternate
-configuration file, either absolute or relative to `--data-dir`.
+point to the signal-cli data directory. The signalmail data directory defaults
+to `$HOME/.local/share/signalmail`, independently of the configuration file.
+Currently, signalmail does not store other files in that directory.
 
 Existing installations should move their configuration from
 `$HOME/.local/share/signalmail/config.ini` to
 `$HOME/.config/signalmail/config.ini`. Alternatively, pass
-`--data-dir "$HOME/.local/share/signalmail"` to keep using the old location.
+`--config-file "$HOME/.local/share/signalmail/config.ini"` to keep using the
+old location.
 
 Run the installed command with `signalmail`. From a source checkout, use
 `python signalmail.py`.
 
 ## Command-line options
 
-- `--data-dir PATH`: use a different configuration directory.
-- `--config-file PATH`: use a different configuration file.
+- `--data-dir PATH`: use a different data directory.
+- `--config-file PATH`: use a different configuration file (absolute or relative to the data directory).
 - `--signal-account NUMBER`: override the configured Signal account.
 - `--no-sendmail`: do not send email, regardless of configuration.
 - `--keep-attachments`: keep processed attachments.

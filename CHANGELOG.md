@@ -1,7 +1,8 @@
 # Changelog
 
 ## [Unreleased]
-- moved the default configuration directory to `$HOME/.config/signalmail`
+- moved the default configuration file to `$HOME/.config/signalmail/config.ini`,
+  retaining `$HOME/.local/share/signalmail` as the data directory
 - reorganized the application into importable modules and added package metadata
 - added tests for configuration, attachments, email delivery, and message handling
 - documented the current command-line options and installation steps

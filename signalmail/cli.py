@@ -5,6 +5,7 @@ import sys
 
 from . import __version__
 from .config import (
+    DEFAULT_CONFIG_FILE,
     DEFAULT_DATA_DIR,
     ConfigurationError,
     apply_overrides,
@@ -39,7 +40,10 @@ def create_parser():
     )
     parser.add_argument(
         "--config-file",
-        help="set config file (absolute or relative to --data-dir)",
+        help=(
+            "set config file (absolute or relative to --data-dir; "
+            "default: {})".format(DEFAULT_CONFIG_FILE)
+        ),
     )
     parser.add_argument(
         "--signal-account",

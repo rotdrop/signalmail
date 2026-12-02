@@ -17,9 +17,9 @@ class LoadSettingsTests(unittest.TestCase):
     def test_default_cli_loads_config_from_home_config_directory(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             home = Path(temporary_directory)
-            data_dir = home / ".config" / "signalmail"
-            data_dir.mkdir(parents=True)
-            (data_dir / "config.ini").write_text(
+            config_dir = home / ".config" / "signalmail"
+            config_dir.mkdir(parents=True)
+            (config_dir / "config.ini").write_text(
                 "[SIGNAL]\nsignalnumber = +123\n"
                 "[MAIL]\nmailfrom = a\nmailsubject = b\naddr_list = c\n"
                 "smtpserver = d\nsmtpuser = e\nsmtppassword = f\n"
@@ -28,9 +28,26 @@ class LoadSettingsTests(unittest.TestCase):
                 args = create_parser().parse_args([])
                 settings = load_settings(args.data_dir)
 
-            self.assertEqual(settings.data_dir, data_dir)
+            self.assertEqual(settings.data_dir, home / ".local" / "share" / "signalmail")
             self.assertEqual(settings.signal_number, "+123")
             self.assertFalse((home / ".local" / "share" / "signalmail").exists())
+
+    def test_explicit_data_dir_does_not_change_default_config_location(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            home = Path(temporary_directory)
+            config_dir = home / ".config" / "signalmail"
+            config_dir.mkdir(parents=True)
+            (config_dir / "config.ini").write_text(
+                "[SIGNAL]\nsignalnumber = +123\n"
+                "[MAIL]\nmailfrom = a\nmailsubject = b\naddr_list = c\n"
+                "smtpserver = d\nsmtpuser = e\nsmtppassword = f\n"
+            )
+            data_dir = home / "custom-data"
+            with patch.dict(os.environ, {"HOME": str(home)}):
+                args = create_parser().parse_args(["--data-dir", str(data_dir)])
+                settings = load_settings(args.data_dir, args.config_file)
+            self.assertEqual(settings.data_dir, data_dir)
+            self.assertEqual(settings.signal_number, "+123")
 
     def test_loads_required_and_optional_settings(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
@@ -55,7 +72,7 @@ class LoadSettingsTests(unittest.TestCase):
                 "+123 = Known sender\n"
             )
 
-            settings = load_settings(data_dir)
+            settings = load_settings(data_dir, config_file="config.ini")
 
         self.assertEqual(settings.signal_number, "+123")
         self.assertEqual(settings.smtp_port, 2525)
@@ -65,21 +82,33 @@ class LoadSettingsTests(unittest.TestCase):
         self.assertEqual(settings.contacts, (("+123", "Known sender"),))
         self.assertEqual(settings.attachment_path, "/tmp/signal/attachments/")
 
-    def test_missing_data_directory_is_created_with_empty_config(self):
+    def test_missing_default_config_is_created_in_config_directory(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
-            data_dir = Path(temporary_directory) / "new-config"
+            home = Path(temporary_directory)
+            old_dir = home / ".local" / "share" / "signalmail"
+            old_dir.mkdir(parents=True)
+            (old_dir / "config.ini").write_text("legacy")
+            with patch.dict(os.environ, {"HOME": str(home)}):
+                with self.assertRaisesRegex(ConfigurationError, "is empty"):
+                    load_settings()
+            self.assertTrue((home / ".config" / "signalmail" / "config.ini").is_file())
+            self.assertEqual((old_dir / "config.ini").read_text(), "legacy")
 
-            with self.assertRaisesRegex(ConfigurationError, "is empty"):
-                load_settings(data_dir)
-
-            self.assertTrue((data_dir / "config.ini").is_file())
+    def test_missing_explicit_config_does_not_create_default_file(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            home = Path(temporary_directory)
+            with patch.dict(os.environ, {"HOME": str(home)}):
+                with self.assertRaisesRegex(ConfigurationError, "incomplete"):
+                    load_settings(home, config_file="missing.ini")
+            self.assertFalse((home / "missing.ini").exists())
+            self.assertFalse((home / ".config" / "signalmail" / "config.ini").exists())
 
     def test_required_configuration_is_reported(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             (Path(temporary_directory) / "config.ini").write_text("[SIGNAL]\n")
 
             with self.assertRaisesRegex(ConfigurationError, "incomplete"):
-                load_settings(temporary_directory)
+                load_settings(temporary_directory, config_file="config.ini")
 
     def test_reads_production_templates_and_exclusions(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
@@ -141,7 +170,7 @@ class LoadSettingsTests(unittest.TestCase):
                 "[MAIL]\nmailfrom = a\nmailsubject = b\naddr_list = c\n"
                 "smtpserver = d\nsmtpuser = e\nsmtppassword = f\n"
             )
-            settings = load_settings(data_dir)
+            settings = load_settings(data_dir, config_file="config.ini")
 
         updated = apply_overrides(
             settings,

@@ -7,7 +7,8 @@ from pathlib import Path
 from typing import Tuple
 
 
-DEFAULT_DATA_DIR = "$HOME/.config/signalmail"
+DEFAULT_DATA_DIR = "$HOME/.local/share/signalmail"
+DEFAULT_CONFIG_FILE = "$HOME/.config/signalmail/config.ini"
 
 
 class ConfigurationError(Exception):
@@ -55,20 +56,23 @@ class Settings:
 
 
 def load_settings(data_dir=DEFAULT_DATA_DIR, config_file=None, signal_account=None):
-    """Load settings from ``config.ini`` in the given data directory."""
+    """Load configuration separately from the data directory."""
     data_dir = Path(os.path.expandvars(str(data_dir))).expanduser()
-    config_path = Path(config_file).expanduser() if config_file else data_dir / "config.ini"
-    if not config_path.is_absolute():
-        config_path = data_dir / config_path
+    if config_file is None:
+        config_path = Path(os.path.expandvars(DEFAULT_CONFIG_FILE)).expanduser()
+    else:
+        config_path = Path(os.path.expandvars(str(config_file))).expanduser()
+        if not config_path.is_absolute():
+            config_path = data_dir / config_path
 
-    if not config_path.exists() and not config_file:
+    if not config_path.exists() and config_file is None:
         try:
-            data_dir.mkdir(parents=True)
+            config_path.parent.mkdir(parents=True, exist_ok=True)
             config_path.touch()
         except OSError as error:
             raise ConfigurationError(
                 "{}\nConfiguration error -- {} must have read/write access".format(
-                    error, data_dir
+                    error, config_path.parent
                 )
             ) from error
         raise ConfigurationError(
