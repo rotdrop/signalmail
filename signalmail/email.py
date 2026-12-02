@@ -1,8 +1,10 @@
 """Email composition and SMTP delivery."""
 
+import datetime
 import mimetypes
 import os
 import smtplib
+from dataclasses import replace
 from email.message import EmailMessage
 
 from .attachments import (
@@ -11,6 +13,34 @@ from .attachments import (
     attachment_file_size,
     attachment_remote_name,
 )
+from .time_utils import local_timezone, replace_placeholders
+
+
+def send_test_email(settings):
+    """Send an attachment-free SMTP test without requiring Signal."""
+    replacements = {
+        "{senderId}": settings.signal_number,
+        "{senderName}": settings.signal_name or "signalmail",
+        "{groupId}": "",
+        "{groupName}": "",
+        "{timestamp}": datetime.datetime.now(local_timezone()).strftime(
+            settings.time_format
+        ),
+        "{timestampRaw}": "",
+        "{quotedAuthorId}": "",
+        "{quotedAuthorName}": "",
+        "{quotedMessageId}": "",
+    }
+    test_settings = replace(
+        settings,
+        mail_from=replace_placeholders(settings.mail_from, replacements),
+        mail_subject="signalmail test email",
+    )
+    send_email(
+        test_settings,
+        "This is a test email from signalmail to verify the configured SMTP service.\n",
+        [],
+    )
 
 
 def send_email(settings, message, attachment_list, headers=None, smtp_factory=None):

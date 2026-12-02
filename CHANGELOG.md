@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- added `--test-email` to test SMTP delivery without connecting to Signal
 - moved the default configuration file to `$HOME/.config/signalmail/config.ini`
   and removed the unused `--data-dir` option
 - reorganized the application into importable modules and added package metadata

@@ -49,6 +49,9 @@ Run the installed command with `signalmail`. From a source checkout, use
 - `--config-file PATH`: use a different configuration file (absolute or relative to the working directory).
 - `--signal-account NUMBER`: override the configured Signal account.
 - `--no-sendmail`: do not send email, regardless of configuration.
+- `--test-email`: send a test email to the configured recipients and exit without
+  connecting to Signal. This sends even if `sendmail = False` in the configuration;
+  it cannot be combined with `--no-sendmail`.
 - `--keep-attachments`: keep processed attachments.
 - `--debug`: enable debug output.
 - `--no-autoreply`: disable the configured automatic reply.
@@ -57,6 +60,11 @@ Run the installed command with `signalmail`. From a source checkout, use
 
 Automatic reply text and its optional attachment are configured with
 `autoreply` and `autoattach` in the `[OTHER]` section.
+
+To check SMTP connectivity, TLS, authentication, and delivery submission, run
+`signalmail --test-email` (optionally with `--config-file PATH`). SMTP failures
+are reported with a nonzero exit status; successful submission does not guarantee
+delivery to the recipient's inbox.
 
 The `[MAIL]` section supports placeholders such as `{senderName}`,
 `{senderId}`, `{groupName}`, `{groupId}`, `{timestamp}`, and quote metadata.

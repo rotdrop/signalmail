@@ -1,6 +1,7 @@
 """Command-line entry point."""
 
 import argparse
+import smtplib
 import sys
 
 from . import __version__
@@ -12,6 +13,7 @@ from .config import (
 )
 from .dbus_client import create_main_loop
 from .handlers import SignalMessageHandler
+from .email import send_test_email
 
 
 def create_parser():
@@ -25,6 +27,11 @@ def create_parser():
         dest="no_sendmail",
         action="store_true",
         help="override config and do not send mail",
+    )
+    parser.add_argument(
+        "--test-email",
+        action="store_true",
+        help="send a test email to the configured recipients and exit",
     )
     parser.add_argument(
         "--keep-attachments",
@@ -70,7 +77,10 @@ def create_parser():
 
 
 def main(argv=None):
-    args = create_parser().parse_args(argv)
+    parser = create_parser()
+    args = parser.parse_args(argv)
+    if args.test_email and args.no_sendmail:
+        parser.error("--test-email cannot be combined with --no-sendmail")
     try:
         settings = apply_overrides(
             load_settings(
@@ -82,6 +92,15 @@ def main(argv=None):
     except ConfigurationError as error:
         print(error, file=sys.stderr)
         return 1
+
+    if args.test_email:
+        try:
+            send_test_email(settings)
+        except (smtplib.SMTPException, OSError, ValueError) as error:
+            print("Test email failed: {}".format(error), file=sys.stderr)
+            return 1
+        print("Test email sent to {}".format(settings.recipients))
+        return 0
 
     if settings.debug:
         print("signalmail v{}, starting".format(__version__))
