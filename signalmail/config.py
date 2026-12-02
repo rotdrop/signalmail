@@ -27,8 +27,7 @@ class Settings:
     debug: bool = False
     send_mail: bool = True
     delete_attachments: bool = True
-    session_dbus: bool = True
-    api_v2: bool = False
+    rpc_socket: str = "$XDG_RUNTIME_DIR/signal-cli/socket"
     signal_group_id: str = ""
     signal_cli_path: str = "usr/local/bin/signal-cli/"
     signal_settings_path: str = "$HOME/.local/share/signal-cli/"
@@ -131,8 +130,7 @@ def load_settings(config_file=None, signal_account=None):
         delete_attachments=switches.getboolean(
             "deleteattachments", fallback=True
         ),
-        session_dbus=switches.getboolean("sessiondbus", fallback=True),
-        api_v2=switches.getboolean("APIV2", fallback=False),
+        rpc_socket=signal.get("rpcsocket", "$XDG_RUNTIME_DIR/signal-cli/socket"),
         signal_group_id=signal.get("signalgroupid", ""),
         signal_cli_path=signal.get(
             "signal_cli_path", "usr/local/bin/signal-cli/"
@@ -174,8 +172,6 @@ def apply_overrides(settings, args):
         updates["delete_attachments"] = False
     if args.no_autoreply:
         updates["autoreply"] = ""
-    if args.system:
-        updates["session_dbus"] = False
-    if args.use_api_v2:
-        updates["api_v2"] = True
+    if args.rpc_socket:
+        updates["rpc_socket"] = args.rpc_socket
     return replace(settings, **updates)

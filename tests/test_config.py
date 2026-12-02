@@ -50,6 +50,7 @@ class LoadSettingsTests(unittest.TestCase):
             (config_dir / "config.ini").write_text(
                 "[SIGNAL]\n"
                 "signalnumber = +123\n"
+                "rpcsocket = /run/signal-cli/rpc.sock\n"
                 "signalsettingspath = /tmp/signal\n"
                 "[MAIL]\n"
                 "mailfrom = sender@example.com\n"
@@ -70,6 +71,7 @@ class LoadSettingsTests(unittest.TestCase):
             settings = load_settings(config_file=config_dir / "config.ini")
 
         self.assertEqual(settings.signal_number, "+123")
+        self.assertEqual(settings.rpc_socket, "/run/signal-cli/rpc.sock")
         self.assertEqual(settings.smtp_port, 2525)
         self.assertEqual(settings.max_attachment_size, 3.5)
         self.assertTrue(settings.debug)
@@ -172,8 +174,7 @@ class LoadSettingsTests(unittest.TestCase):
                 debug=True,
                 keep_attachments=True,
                 no_autoreply=True,
-                system=True,
-                use_api_v2=True,
+                rpc_socket="/run/signal-cli/socket",
             ),
         )
 
@@ -181,6 +182,5 @@ class LoadSettingsTests(unittest.TestCase):
         self.assertTrue(updated.debug)
         self.assertFalse(updated.send_mail)
         self.assertFalse(updated.delete_attachments)
-        self.assertFalse(updated.session_dbus)
-        self.assertTrue(updated.api_v2)
+        self.assertEqual(updated.rpc_socket, "/run/signal-cli/socket")
         self.assertEqual(updated.autoreply, "")

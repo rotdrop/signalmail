@@ -1,13 +1,12 @@
 [Unit]
-Description=Signal Email Gateway for AsamK/signal-cli running on dbus
+Description=Signal Email Gateway for AsamK/signal-cli using JSON-RPC
 After=multi-user.target
 
 [Service]
 Type=simple
 User=signal-cli
 Group=signal-cli
-RuntimeDirectory=signal-cli
-ExecStart=/var/lib/signal-cli/venv/bin/signalmail.py --debug --signal-account=%I
+ExecStart=/var/lib/signal-cli/venv/bin/signalmail --debug --signal-account=%I
 Restart=on-failure
 RestartSec=20
 

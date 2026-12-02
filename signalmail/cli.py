@@ -11,8 +11,8 @@ from .config import (
     apply_overrides,
     load_settings,
 )
-from .dbus_client import create_main_loop
 from .handlers import SignalMessageHandler
+from .jsonrpc_client import SignalRpcError
 from .email import send_test_email
 
 
@@ -63,15 +63,8 @@ def create_parser():
         help="override config and do not send autoreply",
     )
     parser.add_argument(
-        "--system",
-        action="store_true",
-        help="override config and use system DBus",
-    )
-    parser.add_argument(
-        "--useAPIV2",
-        dest="use_api_v2",
-        action="store_true",
-        help="override config and use API V2",
+        "--rpc-socket",
+        help="override the signal-cli JSON-RPC Unix socket path",
     )
     return parser
 
@@ -104,8 +97,10 @@ def main(argv=None):
 
     if settings.debug:
         print("signalmail v{}, starting".format(__version__))
-    handler = SignalMessageHandler(
-        settings, loop_factory=create_main_loop
-    )
-    handler.run()
+    handler = SignalMessageHandler(settings)
+    try:
+        handler.run()
+    except (OSError, SignalRpcError) as error:
+        print("signalmail: {}".format(error), file=sys.stderr)
+        return 1
     return 0
