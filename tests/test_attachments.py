@@ -54,3 +54,21 @@ class AttachmentTests(unittest.TestCase):
     def test_unknown_attachment_type_is_rejected(self):
         with self.assertRaises(TypeError):
             attachment_file(object(), "")
+
+    def test_api_v2_dict_attachment_metadata(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            path = Path(temporary_directory) / "payload"
+            path.write_bytes(b"payload")
+            attachment = {
+                "file": str(path),
+                "contentType": "text/plain",
+                "size": 7,
+                "fileName": "payload.txt",
+            }
+
+            self.assertEqual(
+                attachment_content_type(attachment, ""),
+                ("text/plain", b"payload"),
+            )
+            self.assertEqual(attachment_file_size(attachment, ""), 7)
+            self.assertEqual(attachment_remote_name(attachment), "payload.txt")

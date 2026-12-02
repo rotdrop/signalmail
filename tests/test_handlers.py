@@ -14,6 +14,14 @@ def make_settings(**overrides):
         "send_mail": True,
         "delete_attachments": False,
         "attachment_path": "/tmp/attachments/",
+        "signal_number": "+999",
+        "signal_name": "",
+        "body_heading": "From {senderName} ({senderId})",
+        "quote_heading": "Reply to {quotedAuthorName}",
+        "mail_signature": "",
+        "time_format": "%Y",
+        "exclude": (),
+        "headers": (),
     }
     values.update(overrides)
     return SimpleNamespace(**values)
@@ -25,8 +33,8 @@ class MessageHandlerTests(unittest.TestCase):
         handler = SignalMessageHandler(
             make_settings(),
             dbus_connector=lambda settings: None,
-            email_sender=lambda settings, message, attachments: forwarded.append(
-                (message, attachments)
+            email_sender=lambda settings, message, attachments, **kwargs: forwarded.append(
+                (message, attachments, kwargs)
             ),
         )
 
@@ -46,8 +54,8 @@ class MessageHandlerTests(unittest.TestCase):
         handler = SignalMessageHandler(
             make_settings(contacts=()),
             dbus_connector=lambda settings: SignalClient(),
-            email_sender=lambda settings, message, attachments: forwarded.append(
-                message
+            email_sender=lambda settings, message, attachments, **kwargs: forwarded.append(
+                (message, kwargs)
             ),
         )
 
@@ -56,22 +64,72 @@ class MessageHandlerTests(unittest.TestCase):
             "+123",
             "",
             "hello\ufffc!",
-            [("+456", 5, 1)],
-            [],
+            {"mentions": [("+456", 5, 1)]},
         )
 
-        self.assertIn("hello@Mentioned!", forwarded[0])
+        self.assertIn("hello@+456 (Mentioned)!", forwarded[0][0])
 
     def test_legacy_callbacks_are_ignored_after_api_v2_callback(self):
         forwarded = []
         handler = SignalMessageHandler(
             make_settings(),
             dbus_connector=lambda settings: None,
-            email_sender=lambda settings, message, attachments: forwarded.append(
+            email_sender=lambda settings, message, attachments, **kwargs: forwarded.append(
                 message
             ),
         )
-        handler.msg_rcv_v2(1630000000000, "+123", "", "v2", [], [])
+        handler.msg_rcv_v2(1630000000000, "+123", "", "v2", {})
         handler.msg_rcv(1630000000000, "+123", "", "legacy", [])
 
         self.assertEqual(len(forwarded), 1)
+
+    def test_excluded_sender_is_not_forwarded(self):
+        forwarded = []
+        handler = SignalMessageHandler(
+            make_settings(exclude=(("+123", "ignored"),)),
+            dbus_connector=lambda settings: None,
+            email_sender=lambda settings, message, attachments, **kwargs: forwarded.append(
+                message
+            ),
+        )
+
+        handler.msg_rcv_v2(1630000000000, "+123", "", "ignored", {})
+
+        self.assertEqual(forwarded, [])
+
+    def test_quote_and_headers_use_configured_placeholders(self):
+        class SignalClient:
+            def getContactName(self, number):
+                return {"+123": "Sender", "+456": "Quoted"}[number]
+
+            def getGroupName(self, group_id):
+                return "Test group"
+
+        forwarded = []
+        handler = SignalMessageHandler(
+            make_settings(
+                body_heading="At {timestamp}: {senderName}",
+                quote_heading="{quotedAuthorName} wrote",
+                mail_signature="Sent by {senderId}",
+                headers=(("X-Sender", "{senderName}"),),
+                contacts=(),
+            ),
+            dbus_connector=lambda settings: SignalClient(),
+            email_sender=lambda settings, message, attachments, **kwargs: forwarded.append(
+                (message, kwargs["headers"])
+            ),
+        )
+
+        handler.msg_rcv_v2(
+            1630000000000,
+            "+123",
+            b"group",
+            "answer",
+            {"quote": {"text": "question", "author": "+456", "id": 42}},
+        )
+
+        body, headers = forwarded[0]
+        self.assertIn("Sender", body)
+        self.assertIn("Quoted wrote\n> question", body)
+        self.assertIn("Sent by +123", body)
+        self.assertEqual(headers, {"X-Sender": "Sender"})

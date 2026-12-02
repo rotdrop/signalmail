@@ -60,6 +60,58 @@ class LoadSettingsTests(unittest.TestCase):
             with self.assertRaisesRegex(ConfigurationError, "incomplete"):
                 load_settings(temporary_directory)
 
+    def test_reads_production_templates_and_exclusions(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            data_dir = Path(temporary_directory)
+            (data_dir / "custom.ini").write_text(
+                "[SIGNAL]\nsignalnumber = +123\nsignalconfigpath = /var/lib/signal\n"
+                "[MAIL]\nmailfrom = {senderName} <sender@example.com>\n"
+                "mailsubject = {groupName}\naddr_list = receiver@example.com\n"
+                "smtpserver = smtp.example.com\nsmtpuser = user\n"
+                "smtppassword = password\n"
+                "bodyheading = {senderId} at {timestamp}\n"
+                "quoteheading = Reply to {quotedAuthorName}\n"
+                "mailsignature = {senderName}\n"
+                "[OTHER]\ntimeformat = %%Y\n"
+                "[HEADERS]\nX-Signal-Sender = {senderId}\n"
+                "[EXCLUDE]\n+456 = ignored\n"
+            )
+
+            settings = load_settings(data_dir, config_file="custom.ini")
+
+        self.assertEqual(settings.signal_settings_path, "/var/lib/signal")
+        self.assertEqual(settings.body_heading, "{senderId} at {timestamp}")
+        self.assertEqual(settings.time_format, "%Y")
+        self.assertEqual(settings.headers, (("X-Signal-Sender", "{senderId}"),))
+        self.assertEqual(settings.exclude, (("+456", "ignored"),))
+
+    def test_default_template_loads_including_bare_exclusion(self):
+        repository_root = Path(__file__).parent.parent
+        settings = load_settings(
+            repository_root,
+            config_file=repository_root / "config_default.ini",
+        )
+
+        self.assertIn(("+1234567", ""), settings.exclude)
+        self.assertEqual(settings.signal_name, "Signal Email Gateway")
+
+    def test_config_file_can_be_absolute_and_account_can_be_overridden(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            config_path = Path(temporary_directory) / "separate.ini"
+            config_path.write_text(
+                "[SIGNAL]\nsignalnumber = +123\n"
+                "[MAIL]\nmailfrom = a\nmailsubject = b\naddr_list = c\n"
+                "smtpserver = d\nsmtpuser = e\nsmtppassword = f\n"
+            )
+
+            settings = load_settings(
+                temporary_directory,
+                config_file=config_path,
+                signal_account="+789",
+            )
+
+        self.assertEqual(settings.signal_number, "+789")
+
     def test_command_line_overrides_do_not_mutate_settings(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             data_dir = Path(temporary_directory)

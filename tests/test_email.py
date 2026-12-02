@@ -61,6 +61,7 @@ class SendEmailTests(unittest.TestCase):
                 settings,
                 "Message body",
                 [attachment],
+                headers={"X-Test": "present"},
                 smtp_factory=smtp_factory,
             )
 
@@ -76,4 +77,5 @@ class SendEmailTests(unittest.TestCase):
         )
         self.assertIn("Message body", client.sent[2])
         self.assertIn("filename=\"notes.txt\"", client.sent[2])
+        self.assertIn("X-Test: present", client.sent[2])
         self.assertTrue(client.closed)
