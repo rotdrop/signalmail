@@ -13,8 +13,16 @@ SMTP is inherently insecure unless the mail transport is otherwise protected.
 
 ## Installation and configuration
 
-Install the system DBus/GObject development libraries required by PyGObject,
-then install signalmail and its Python dependencies:
+On recent Debian/Ubuntu systems, install PyGObject's build dependencies:
+
+```sh
+sudo apt-get update
+sudo apt-get install gcc pkg-config python3-dev libgirepository-2.0-dev libcairo2-dev
+```
+
+Older releases may need a compatible PyGObject version and different package
+names; see the [PyGObject installation guide](https://pygobject.gnome.org/getting_started.html).
+Then install signalmail and its Python dependencies:
 
 ```sh
 python -m pip install .
