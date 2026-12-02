@@ -82,6 +82,10 @@ python -m unittest discover -s tests
 
 ## Known issues
 
+- Shared contacts are not forwarded: signal-cli's DBus message events do not
+  include the shared-contact data. Ask the sender to send the contact details
+  as text or as a vCard attachment instead.
+
 Users may become untrusted after reinstalling Signal, preventing messages from
 coming through. See signal-cli's
 [trusted keys documentation](https://github.com/AsamK/signal-cli/wiki/Manage-trusted-keys).

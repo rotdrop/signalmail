@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- documented that signal-cli's DBus events do not expose shared contacts
 - fixed forwarding attachments whose metadata omits the original filename
 - fixed placeholder rendering in forwarded email subjects and From addresses
 - added `--test-email` to test SMTP delivery without connecting to Signal
