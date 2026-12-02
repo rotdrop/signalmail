@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- fixed placeholder rendering in forwarded email subjects and From addresses
 - added `--test-email` to test SMTP delivery without connecting to Signal
 - moved the default configuration file to `$HOME/.config/signalmail/config.ini`
   and removed the unused `--data-dir` option

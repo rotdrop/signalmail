@@ -4,6 +4,7 @@ import base64
 import datetime
 import os
 import sys
+from dataclasses import replace
 
 from . import __version__
 from .attachments import attachment_file
@@ -282,7 +283,16 @@ class SignalMessageHandler:
                 if value
             }
             self.email_sender(
-                settings, mail_text, attachment_list, headers=headers
+                replace(
+                    settings,
+                    mail_from=replace_placeholders(settings.mail_from, replacements),
+                    mail_subject=replace_placeholders(
+                        settings.mail_subject, replacements
+                    ),
+                ),
+                mail_text,
+                attachment_list,
+                headers=headers,
             )
         elif settings.debug:
             print("\nsignalmail is not sending emails")

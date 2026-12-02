@@ -1,6 +1,6 @@
 import unittest
-from types import SimpleNamespace
 
+from signalmail.config import Settings
 from signalmail.handlers import SignalMessageHandler
 
 
@@ -13,7 +13,13 @@ def make_settings(**overrides):
         "contacts": (("+123", "Known sender"),),
         "send_mail": True,
         "delete_attachments": False,
-        "attachment_path": "/tmp/attachments/",
+        "signal_settings_path": "/tmp",
+        "mail_from": "sender@example.com",
+        "mail_subject": "Subject",
+        "recipients": "recipient@example.com",
+        "smtp_server": "smtp.example.com",
+        "smtp_user": "user",
+        "smtp_password": "password",
         "signal_number": "+999",
         "signal_name": "",
         "body_heading": "From {senderName} ({senderId})",
@@ -24,7 +30,7 @@ def make_settings(**overrides):
         "headers": (),
     }
     values.update(overrides)
-    return SimpleNamespace(**values)
+    return Settings(**values)
 
 
 class MessageHandlerTests(unittest.TestCase):
@@ -113,10 +119,12 @@ class MessageHandlerTests(unittest.TestCase):
                 mail_signature="Sent by {senderId}",
                 headers=(("X-Sender", "{senderName}"),),
                 contacts=(),
+                mail_from='"{senderName}" <sender@example.com>',
+                mail_subject='Signal message from "{senderName}" in {groupName}',
             ),
             dbus_connector=lambda settings: SignalClient(),
             email_sender=lambda settings, message, attachments, **kwargs: forwarded.append(
-                (message, kwargs["headers"])
+                (message, kwargs["headers"], settings)
             ),
         )
 
@@ -128,8 +136,16 @@ class MessageHandlerTests(unittest.TestCase):
             {"quote": {"text": "question", "author": "+456", "id": 42}},
         )
 
-        body, headers = forwarded[0]
+        body, headers, settings = forwarded[0]
         self.assertIn("Sender", body)
         self.assertIn("Quoted wrote\n> question", body)
         self.assertIn("Sent by +123", body)
         self.assertEqual(headers, {"X-Sender": "Sender"})
+        self.assertEqual(settings.mail_from, '"Sender" <sender@example.com>')
+        self.assertEqual(
+            settings.mail_subject, 'Signal message from "Sender" in Test group'
+        )
+        self.assertEqual(
+            handler.settings.mail_subject,
+            'Signal message from "{senderName}" in {groupName}',
+        )
