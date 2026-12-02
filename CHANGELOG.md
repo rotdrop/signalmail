@@ -1,6 +1,16 @@
 # Changelog
 
 ## [Unreleased]
+- documented that signal-cli's DBus events do not expose shared contacts
+- fixed forwarding attachments whose metadata omits the original filename
+- fixed placeholder rendering in forwarded email subjects and From addresses
+- added `--test-email` to test SMTP delivery without connecting to Signal
+- moved the default configuration file to `$HOME/.config/signalmail/config.ini`
+  and removed the unused `--data-dir` option
+- reorganized the application into importable modules and added package metadata
+- added tests for configuration, attachments, email delivery, and message handling
+- documented the current command-line options and installation steps
+- preserved configurable forwarding templates, quote metadata, headers, exclusions, and Signal account selection
 
 ## [0.7.2] - 2021-08-04
 - major improvements in robustness/error checking
