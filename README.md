@@ -24,8 +24,9 @@ Copy `config_default.ini` to
 `$HOME/.local/share/signalmail/config.ini`, then edit the Signal account, SMTP
 server, credentials, and recipient settings. The template is included at
 `share/signalmail/config_default.ini` under the Python installation prefix.
-The configured
-`signalsettingspath` must point to the signal-cli data directory.
+The configured `signalconfigpath` (also accepted as `signalsettingspath`) must
+point to the signal-cli data directory. `--config-file` selects an alternate
+configuration file, either absolute or relative to `--data-dir`.
 
 Run the installed command with `signalmail`. From a source checkout, use
 `python signalmail.py`.
@@ -33,6 +34,8 @@ Run the installed command with `signalmail`. From a source checkout, use
 ## Command-line options
 
 - `--data-dir PATH`: use a different configuration directory.
+- `--config-file PATH`: use a different configuration file.
+- `--signal-account NUMBER`: override the configured Signal account.
 - `--no-sendmail`: do not send email, regardless of configuration.
 - `--keep-attachments`: keep processed attachments.
 - `--debug`: enable debug output.
@@ -42,6 +45,12 @@ Run the installed command with `signalmail`. From a source checkout, use
 
 Automatic reply text and its optional attachment are configured with
 `autoreply` and `autoattach` in the `[OTHER]` section.
+
+The `[MAIL]` section supports placeholders such as `{senderName}`,
+`{senderId}`, `{groupName}`, `{groupId}`, `{timestamp}`, and quote metadata.
+Optional `[HEADERS]` values use the same placeholders. `[EXCLUDE]` lists
+Signal senders that should not be forwarded. The `contrib/` directory contains
+examples for a systemd service and a Dovecot Sieve email-to-Signal gateway.
 
 ## Development
 
