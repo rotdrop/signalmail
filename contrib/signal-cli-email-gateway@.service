@@ -1,0 +1,15 @@
+[Unit]
+Description=Signal Email Gateway for AsamK/signal-cli running on dbus
+After=multi-user.target
+
+[Service]
+Type=simple
+User=signal-cli
+Group=signal-cli
+RuntimeDirectory=signal-cli
+ExecStart=/var/lib/signal-cli/venv/bin/signalmail.py --debug --signal-account=%I
+Restart=on-failure
+RestartSec=20
+
+[Install]
+WantedBy=multi-user.target
