@@ -44,9 +44,14 @@ def connect_to_dbus(settings):
 
         try:
             bus = SystemBus()
-            signal_client = bus.get("org.asamk.Signal")
+            signal_client = bus.get(
+                "org.asamk.Signal", "_" + settings.signal_number[1:]
+            )
             if settings.debug:
-                print("Using system DBus")
+                print(
+                    "Using system DBus for /org/asamk/Signal/_"
+                    + settings.signal_number[1:]
+                )
         except Exception:
             if settings.debug:
                 print("Could not connect to system DBus")

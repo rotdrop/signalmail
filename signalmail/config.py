@@ -24,6 +24,7 @@ class Settings:
     smtp_server: str
     smtp_user: str
     smtp_password: str
+    signal_name: str = ""
     debug: bool = False
     send_mail: bool = True
     delete_attachments: bool = True
@@ -34,9 +35,17 @@ class Settings:
     signal_settings_path: str = "$HOME/.local/share/signal-cli/"
     smtp_port: int = 587
     max_attachment_size: float = 5
+    body_heading: str = (
+        "New Signal message from {senderName} ({senderId}), sent {timestamp}:"
+    )
+    quote_heading: str = "In reply to {quotedAuthorName} ({quotedAuthorId}):"
+    mail_signature: str = ""
+    time_format: str = "%Y-%m-%d %H:%M:%S %Z"
     autoreply: str = ""
     autoattach: str = ""
     contacts: Tuple[Tuple[str, str], ...] = ()
+    exclude: Tuple[Tuple[str, str], ...] = ()
+    headers: Tuple[Tuple[str, str], ...] = ()
 
     @property
     def attachment_path(self):
@@ -45,12 +54,14 @@ class Settings:
         )
 
 
-def load_settings(data_dir=DEFAULT_DATA_DIR):
+def load_settings(data_dir=DEFAULT_DATA_DIR, config_file=None, signal_account=None):
     """Load settings from ``config.ini`` in the given data directory."""
     data_dir = Path(os.path.expandvars(str(data_dir))).expanduser()
-    config_path = data_dir / "config.ini"
+    config_path = Path(config_file).expanduser() if config_file else data_dir / "config.ini"
+    if not config_path.is_absolute():
+        config_path = data_dir / config_path
 
-    if not data_dir.exists():
+    if not config_path.exists() and not config_file:
         try:
             data_dir.mkdir(parents=True)
             config_path.touch()
@@ -64,12 +75,12 @@ def load_settings(data_dir=DEFAULT_DATA_DIR):
             "Configuration error -- {} is empty".format(config_path)
         )
 
-    config = configparser.ConfigParser()
+    config = configparser.ConfigParser(allow_no_value=True)
     config.optionxform = str
     config.read(str(config_path))
 
     try:
-        signal_number = config["SIGNAL"]["signalnumber"]
+        signal_number = signal_account or config["SIGNAL"]["signalnumber"]
         mail_from = config["MAIL"]["mailfrom"]
         mail_subject = config["MAIL"]["mailsubject"]
         recipients = config["MAIL"]["addr_list"]
@@ -88,11 +99,23 @@ def load_settings(data_dir=DEFAULT_DATA_DIR):
     )
     signal = config["SIGNAL"]
     mail = config["MAIL"]
+    signal = config["SIGNAL"]
     other = (
         config["OTHER"] if config.has_section("OTHER") else config["DEFAULT"]
     )
     contacts = (
         config.items("CONTACTS") if config.has_section("CONTACTS") else []
+    )
+    exclude = config.items("EXCLUDE") if config.has_section("EXCLUDE") else []
+    headers = config.items("HEADERS") if config.has_section("HEADERS") else []
+    # Support both spellings: signal-cli's config directory key was renamed in
+    # the production configuration template.
+    signal_settings_path = signal.get(
+        "signalsettingspath",
+        signal.get(
+            "signalconfigpath",
+            "$HOME/.local/share/signal-cli/",
+        ),
     )
 
     return Settings(
@@ -104,6 +127,7 @@ def load_settings(data_dir=DEFAULT_DATA_DIR):
         smtp_server=smtp_server,
         smtp_user=smtp_user,
         smtp_password=smtp_password,
+        signal_name=signal.get("signalname", ""),
         debug=switches.getboolean("debug", fallback=False),
         send_mail=switches.getboolean("sendmail", fallback=True),
         delete_attachments=switches.getboolean(
@@ -115,16 +139,29 @@ def load_settings(data_dir=DEFAULT_DATA_DIR):
         signal_cli_path=signal.get(
             "signal_cli_path", "usr/local/bin/signal-cli/"
         ),
-        signal_settings_path=signal.get(
-            "signalsettingspath", "$HOME/.local/share/signal-cli/"
-        ),
+        signal_settings_path=signal_settings_path,
         smtp_port=int(mail.get("smtpport", fallback="587")),
         max_attachment_size=float(
             mail.get("max_attachmentsize", fallback="5")
         ),
+        body_heading=mail.get(
+            "bodyheading",
+            "New Signal message from {senderName} ({senderId}), "
+            "sent {timestamp}:",
+        ),
+        quote_heading=mail.get(
+            "quoteheading",
+            "In reply to {quotedAuthorName} ({quotedAuthorId}):",
+        ),
+        mail_signature=mail.get("mailsignature", ""),
+        time_format=other.get(
+            "timeformat", "%Y-%m-%d %H:%M:%S %Z"
+        ),
         autoreply=other.get("autoreply", ""),
         autoattach=other.get("autoattach", ""),
         contacts=tuple(contacts),
+        exclude=tuple(exclude),
+        headers=tuple(headers),
     )
 
 

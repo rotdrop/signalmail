@@ -13,12 +13,14 @@ from .attachments import (
 )
 
 
-def send_email(settings, message, attachment_list, smtp_factory=None):
+def send_email(settings, message, attachment_list, headers=None, smtp_factory=None):
     """Build and send one message using the configured SMTP server."""
     email_message = EmailMessage()
     email_message["From"] = settings.mail_from
     email_message["To"] = settings.recipients
     email_message["Subject"] = settings.mail_subject
+    for header, value in (headers or {}).items():
+        email_message[header] = value
     email_message.set_content(message)
 
     for raw_attachment in attachment_list:

@@ -19,6 +19,5 @@ signalmail = "signalmail.cli:main"
 [tool.setuptools.data-files]
 "share/signalmail" = ["config_default.ini"]
 
-[tool.setuptools.packages.find]
-where = ["."]
-exclude = ["tests*"]
+[tool.setuptools]
+packages = ["signalmail"]
