@@ -45,7 +45,7 @@ def attachment_file_size(attachment, attachment_path):
 
 def attachment_remote_name(attachment):
     if isinstance(attachment, dict):
-        return attachment["fileName"]
+        return attachment.get("fileName") or ""
     if isinstance(attachment, tuple):
         return attachment[1]
     if isinstance(attachment, str):

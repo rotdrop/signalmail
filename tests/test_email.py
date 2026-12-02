@@ -1,5 +1,7 @@
 import tempfile
 import unittest
+from email import policy
+from email.parser import Parser
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -27,6 +29,42 @@ class FakeSMTP:
 
 
 class SendEmailTests(unittest.TestCase):
+    def test_dict_attachment_without_remote_name_is_sent(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            path = Path(temporary_directory) / "blob"
+            path.write_bytes(b"payload")
+            settings = SimpleNamespace(
+                mail_from="sender@example.com",
+                recipients="recipient@example.com",
+                mail_subject="Subject",
+                attachment_path=temporary_directory,
+                debug=False,
+                max_attachment_size=1,
+                smtp_server="smtp.example.com",
+                smtp_port=587,
+                smtp_user="user",
+                smtp_password="password",
+            )
+            attachment = {
+                "file": str(path),
+                "contentType": "text/plain",
+                "size": 7,
+            }
+            for name_metadata in ({}, {"fileName": None}, {"fileName": ""}):
+                with self.subTest(name_metadata=name_metadata):
+                    client = FakeSMTP("smtp.example.com", 587, 10)
+                    send_email(
+                        settings,
+                        "Message body",
+                        [dict(attachment, **name_metadata)],
+                        smtp_factory=lambda *args, **kwargs: client,
+                    )
+                    message = Parser(policy=policy.default).parsestr(client.sent[2])
+                    parts = list(message.iter_attachments())
+                    self.assertEqual(len(parts), 1)
+                    self.assertEqual(parts[0].get_filename(), "blob.txt")
+                    self.assertEqual(parts[0].get_payload(decode=True), b"payload")
+
     def test_composes_and_sends_mail_with_attachment(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             attachment_dir = Path(temporary_directory) / "attachments"
