@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Tuple
 
 
-DEFAULT_DATA_DIR = "$HOME/.local/share/signalmail"
+DEFAULT_DATA_DIR = "$HOME/.config/signalmail"
 
 
 class ConfigurationError(Exception):

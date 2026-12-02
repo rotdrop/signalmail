@@ -29,12 +29,17 @@ python -m pip install .
 ```
 
 Copy `config_default.ini` to
-`$HOME/.local/share/signalmail/config.ini`, then edit the Signal account, SMTP
+`$HOME/.config/signalmail/config.ini`, then edit the Signal account, SMTP
 server, credentials, and recipient settings. The template is included at
 `share/signalmail/config_default.ini` under the Python installation prefix.
 The configured `signalconfigpath` (also accepted as `signalsettingspath`) must
 point to the signal-cli data directory. `--config-file` selects an alternate
 configuration file, either absolute or relative to `--data-dir`.
+
+Existing installations should move their configuration from
+`$HOME/.local/share/signalmail/config.ini` to
+`$HOME/.config/signalmail/config.ini`. Alternatively, pass
+`--data-dir "$HOME/.local/share/signalmail"` to keep using the old location.
 
 Run the installed command with `signalmail`. From a source checkout, use
 `python signalmail.py`.

@@ -1,8 +1,11 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
+from signalmail.cli import create_parser
 from signalmail.config import (
     ConfigurationError,
     apply_overrides,
@@ -11,6 +14,24 @@ from signalmail.config import (
 
 
 class LoadSettingsTests(unittest.TestCase):
+    def test_default_cli_loads_config_from_home_config_directory(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            home = Path(temporary_directory)
+            data_dir = home / ".config" / "signalmail"
+            data_dir.mkdir(parents=True)
+            (data_dir / "config.ini").write_text(
+                "[SIGNAL]\nsignalnumber = +123\n"
+                "[MAIL]\nmailfrom = a\nmailsubject = b\naddr_list = c\n"
+                "smtpserver = d\nsmtpuser = e\nsmtppassword = f\n"
+            )
+            with patch.dict(os.environ, {"HOME": str(home)}):
+                args = create_parser().parse_args([])
+                settings = load_settings(args.data_dir)
+
+            self.assertEqual(settings.data_dir, data_dir)
+            self.assertEqual(settings.signal_number, "+123")
+            self.assertFalse((home / ".local" / "share" / "signalmail").exists())
+
     def test_loads_required_and_optional_settings(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             data_dir = Path(temporary_directory)
