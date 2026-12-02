@@ -1,46 +1,65 @@
 # signalmail
 
-signalmail is a Python script to forward Signal messages via email. It 
-relies on signal-cli (`https://github.com/AsamK/signal-cli`) running in 
-daemon mode to fetch the actual messages. Configuration is done in by 
-copying config_default.ini to $HOME/.local/share/signalmail/config.ini and 
-modifying it.
+signalmail forwards messages from Signal to email. It uses
+[signal-cli](https://github.com/AsamK/signal-cli) running in daemon mode and
+listens to its DBus service.
 
-Please note that messages are NOT END-TO-END ENCRYPTED. Signalmail is an 
-UNOFFICIAL program that does not connect directly to the Signal servers. 
-Messages and attachments are sent "in the clear" via DBus on the local 
-computer, so signalmail relies on DBus security to protect your message. 
-Further, signal-cli is an UNOFFICIAL client that does connect directly to 
-the Signal servers. It is signal-cli that encrypts and decrypts the 
-messages.
+## Security
 
-Finally, forwarding the message via email is inherently insecure, using 
-the SMTP protocol. 
+Messages and attachments pass in the clear over the local DBus connection, so
+signalmail relies on DBus security to protect them. signal-cli is an unofficial
+client that connects to Signal and encrypts/decrypts messages. Forwarding over
+SMTP is inherently insecure unless the mail transport is otherwise protected.
 
-## CLI arguments
+## Installation and configuration
 
-You may pass the following arguments to `signalbot.py`:
+Install the system DBus/GObject development libraries required by PyGObject,
+then install signalmail and its Python dependencies:
 
-- `--no-sendmail` override config and do not send mail
-- `--debug` override config and switch on debug mode
-- `--keepattachments` override config and keep attachments after processing
-- `--autoreply` text of a reply to each incoming Signal message
-- `--autoattach` path to file to send as attachment with autoreply
-- `--system` override config and use system DBus
+```sh
+python -m pip install .
+```
+
+Copy `config_default.ini` to
+`$HOME/.local/share/signalmail/config.ini`, then edit the Signal account, SMTP
+server, credentials, and recipient settings. The template is included at
+`share/signalmail/config_default.ini` under the Python installation prefix.
+The configured
+`signalsettingspath` must point to the signal-cli data directory.
+
+Run the installed command with `signalmail`. From a source checkout, use
+`python signalmail.py`.
+
+## Command-line options
+
+- `--data-dir PATH`: use a different configuration directory.
+- `--no-sendmail`: do not send email, regardless of configuration.
+- `--keep-attachments`: keep processed attachments.
+- `--debug`: enable debug output.
+- `--no-autoreply`: disable the configured automatic reply.
+- `--system`: use system DBus instead of session DBus.
+- `--useAPIV2`: use the signal-cli API V2 callbacks.
+
+Automatic reply text and its optional attachment are configured with
+`autoreply` and `autoattach` in the `[OTHER]` section.
+
+## Development
+
+Run the tests with:
+
+```sh
+python -m unittest discover -s tests
+```
 
 ## Known issues
 
-- users are untrusted if they reinstall Signal and therefore messages 
-  don't come through. See https://github.com/AsamK/signal-cli/wiki/Manage-trusted-keys 
+Users may become untrusted after reinstalling Signal, preventing messages from
+coming through. See signal-cli's
+[trusted keys documentation](https://github.com/AsamK/signal-cli/wiki/Manage-trusted-keys).
+You can trust a key with `signal-cli -u yourNumber trust -a untrustedNumber`,
+or verify it first with
+`signal-cli -u yourNumber trust -v SAFETY_NUMBER -a untrustedNumber`.
 
-  As a workaround using signal-cli:
-	- If you don't care about security, you can manually trust the new key   
-   `signal-cli -u yourNumber trust -a untrustedNumber`
-	- Better is to verify it with the remote number's SAFETY_NUMBER  
-   `signal-cli -u yourNumber trust -v SAFETY_NUMBER -a untrustedNumber`
+## To do
 
-
-## ToDos
-
-- add possibility to choose between multiple groups to be forwarded to different recipients
-
+- Add the ability to forward multiple groups to different recipients.
