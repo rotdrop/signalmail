@@ -2,27 +2,20 @@
 
 signalmail forwards messages from Signal to email. It uses
 [signal-cli](https://github.com/AsamK/signal-cli) running in daemon mode and
-listens to its DBus service.
+listens to its JSON-RPC Unix socket. Poll notifications require signal-cli
+0.13.23 or newer.
 
 ## Security
 
-Messages and attachments pass in the clear over the local DBus connection, so
-signalmail relies on DBus security to protect them. signal-cli is an unofficial
+Messages and attachments pass in the clear over the local Unix socket. Restrict
+access to the socket **and its parent directory** to trusted users: anyone with
+access can read messages and issue signal-cli commands. signal-cli is an unofficial
 client that connects to Signal and encrypts/decrypts messages. Forwarding over
 SMTP is inherently insecure unless the mail transport is otherwise protected.
 
 ## Installation and configuration
 
-On recent Debian/Ubuntu systems, install PyGObject's build dependencies:
-
-```sh
-sudo apt-get update
-sudo apt-get install gcc pkg-config python3-dev libgirepository-2.0-dev libcairo2-dev
-```
-
-Older releases may need a compatible PyGObject version and different package
-names; see the [PyGObject installation guide](https://pygobject.gnome.org/getting_started.html).
-Then install signalmail and its Python dependencies:
+Install signalmail and its Python dependencies (python-magic also needs libmagic):
 
 ```sh
 python -m pip install .
@@ -34,6 +27,24 @@ server, credentials, and recipient settings. The template is included at
 `share/signalmail/config_default.ini` under the Python installation prefix.
 The configured `signalconfigpath` (also accepted as `signalsettingspath`) must
 point to the signal-cli data directory, which holds Signal attachments.
+signalmail needs read access to that directory, and write access to its
+`attachments` directory if `deleteattachments` is enabled. Shared contact
+avatars are forwarded as attachments as well; do not start signal-cli with
+`--ignore-attachments` if these or ordinary attachments are needed.
+
+Configure `[SIGNAL] rpcsocket` to match the socket path used by signal-cli.
+Its default is `$XDG_RUNTIME_DIR/signal-cli/socket`; set an explicit path if
+`XDG_RUNTIME_DIR` is not defined. For example, add
+`--socket=/run/signal-cli/socket` to the daemon's existing options. The daemon
+may continue to expose D-Bus at the same time. Ensure the socket and its parent
+directory are accessible only to the daemon and signalmail users; account for
+socket recreation on daemon restart.
+
+Use the daemon's default `--receive-mode=on-start` (or `on-connection`), not
+`manual`. Unix-socket notifications have no replay: messages can be missed while
+signalmail is disconnected or stopped. A disconnected socket causes signalmail
+to exit with an error; a service manager can restart it but cannot recover
+missed notifications.
 
 Existing installations should move their configuration from
 `$HOME/.local/share/signalmail/config.ini` to
@@ -55,8 +66,12 @@ Run the installed command with `signalmail`. From a source checkout, use
 - `--keep-attachments`: keep processed attachments.
 - `--debug`: enable debug output.
 - `--no-autoreply`: disable the configured automatic reply.
-- `--system`: use system DBus instead of session DBus.
-- `--useAPIV2`: use the signal-cli API V2 callbacks.
+- `--rpc-socket PATH`: override the JSON-RPC Unix socket path.
+
+Existing D-Bus installations must enable the socket and configure `rpcsocket`.
+The former `--system`, `--useAPIV2`, `sessiondbus` and `APIV2` options no
+longer control signalmail. The independent `contrib/` email-to-Signal gateway
+still uses D-Bus.
 
 Automatic reply text and its optional attachment are configured with
 `autoreply` and `autoattach` in the `[OTHER]` section.
@@ -80,11 +95,11 @@ Run the tests with:
 python -m unittest discover -s tests
 ```
 
-## Known issues
+Shared contacts are included as text, with any avatar as an attachment. Poll
+creation, votes and closure are forwarded as notifications. Poll options and
+votes use zero-based indexes; signalmail does not maintain poll state or vote.
 
-- Shared contacts are not forwarded: signal-cli's DBus message events do not
-  include the shared-contact data. Ask the sender to send the contact details
-  as text or as a vCard attachment instead.
+## Known issues
 
 Users may become untrusted after reinstalling Signal, preventing messages from
 coming through. See signal-cli's
