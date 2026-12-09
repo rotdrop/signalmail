@@ -1,6 +1,6 @@
 # signalmail
 
-superseded by rotdrop/signal-message-filter
+**superseded by [rotdrop/signal-message-filter](https://github.com/rotdrop/signal-message-filter)**
 
 signalmail forwards messages from Signal to email. It uses
 [signal-cli](https://github.com/AsamK/signal-cli) running in daemon mode and
