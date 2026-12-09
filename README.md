@@ -1,5 +1,7 @@
 # signalmail
 
+superseded by rotdrop/signal-message-filter
+
 signalmail forwards messages from Signal to email. It uses
 [signal-cli](https://github.com/AsamK/signal-cli) running in daemon mode and
 listens to its JSON-RPC Unix socket. Poll notifications require signal-cli
